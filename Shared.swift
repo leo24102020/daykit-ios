@@ -4,7 +4,7 @@ struct Snapshot: Codable {
     var date: String
     var zone: String
     var done: Bool
-    static let store = UserDefaults(suiteName: "group.app.daykit.mobile")
+    static let store = Optional(UserDefaults.standard)
     static func read() -> Snapshot? {
         guard let data = store?.data(forKey:"daily") else { return nil }
         return try? JSONDecoder().decode(Self.self, from:data)
@@ -20,3 +20,4 @@ struct Snapshot: Codable {
         isToday ? "🔥 \(count) дн. · " + (done ? "Готово ✓" : "К публикации") : "Обновить серию"
     }
 }
+

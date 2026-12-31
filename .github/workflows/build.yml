@@ -7,7 +7,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Compile arm64 and verify extension
@@ -21,7 +21,7 @@ jobs:
           test -x "$app/DayKit"
           test -x "$app/PlugIns/DailyWidget.appex/DailyWidget"
           for bin in "$app/DayKit" "$app/PlugIns/DailyWidget.appex/DailyWidget"; do
-            lipo -verify_arch arm64 "$bin"
+            lipo "$bin" -verify_arch arm64
           done
           plutil -lint "$app/Info.plist"
           plutil -lint "$app/PlugIns/DailyWidget.appex/Info.plist"
@@ -33,3 +33,4 @@ jobs:
           path: DayKit-unsigned.ipa
           retention-days: 1
           if-no-files-found: error
+
