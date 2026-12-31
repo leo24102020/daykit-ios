@@ -1,0 +1,35 @@
+name: Device build
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile arm64 and verify extension
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -project DayKit.xcodeproj -scheme DayKit -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/Derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/Derived/Build/Products/Release-iphoneos/DayKit.app" Payload/
+          app=Payload/DayKit.app
+          test -x "$app/DayKit"
+          test -x "$app/PlugIns/DailyWidget.appex/DailyWidget"
+          for bin in "$app/DayKit" "$app/PlugIns/DailyWidget.appex/DailyWidget"; do
+            lipo -verify_arch arm64 "$bin"
+          done
+          plutil -lint "$app/Info.plist"
+          plutil -lint "$app/PlugIns/DailyWidget.appex/Info.plist"
+          zip -qr DayKit-unsigned.ipa Payload
+          shasum -a 256 DayKit-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-device
+          path: DayKit-unsigned.ipa
+          retention-days: 1
+          if-no-files-found: error
